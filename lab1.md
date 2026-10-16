@@ -122,11 +122,11 @@ virt-install \
   --channel spicevmc,target_type=virtio,name=com.redhat.spice.0 \
   --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
   --network network=default,model=virtio \
-  --disk path=~/VMs/hiud/lab1-system.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
-  --disk path=~/VMs/hiud/lab1-cfgdata.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
-  --disk path=~/VMs/hiud/lab1-shard1.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
-  --disk path=~/VMs/hiud/lab1-shard2.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
-  --disk path=~/Projects/hiud/SERVER_EVAL_x64FRE_ru-ru.iso,device=cdrom \
+  --disk path=$HOME/VMs/hiud/lab1-system.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=$HOME/VMs/hiud/lab1-cfgdata.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=$HOME/VMs/hiud/lab1-shard1.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=$HOME/VMs/hiud/lab1-shard2.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=../SERVER_EVAL_x64FRE_ru-ru.iso,device=cdrom \
   --disk path=/var/lib/libvirt/images/virtio-win.iso,device=cdrom \
   --noautoconsole
 ```
