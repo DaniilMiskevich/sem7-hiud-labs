@@ -49,7 +49,7 @@ print(`Вставка ${N} документов в ${DB}.patients...`);
 const bulk = [];
 for (let i = 1; i <= N; i++) {
   bulk.push({ 
-    patient_uuid: i,
+    patient_uuid: UUID(),
     doctor_id: Math.floor(Math.random() * i),
     diagnosis: DIAGNOSISES[i % DIAGNOSISES.length],
     visit_date: new Date(),
