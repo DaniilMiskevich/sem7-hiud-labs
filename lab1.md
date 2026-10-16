@@ -90,10 +90,10 @@ sudo cp ~/Downloads/SERVER_EVAL_x64FRE_en-us.iso /var/lib/libvirt/iso/
 
 ```bash
 mkdir -p ~/VMs/hiud/
-sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-system.qcow2 35G
-sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-cfgdata.qcow2 5G
-sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-shard1.qcow2 10G
-sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-shard2.qcow2 10G
+sudo qemu-img create -f qcow2 $HOME/VMs/hiud/lab1-system.qcow2 35G
+sudo qemu-img create -f qcow2 $HOME/VMs/hiud/lab1-cfgdata.qcow2 5G
+sudo qemu-img create -f qcow2 $HOME/VMs/hiud/lab1-shard1.qcow2 10G
+sudo qemu-img create -f qcow2 $HOME/VMs/hiud/lab1-shard2.qcow2 10G
 ```
 
 QCOW2 — точный аналог «Store virtual disk as a single file» + thin provisioning: виртуальный размер 10G, на хосте файл занимает только реально записанные данные (`sudo qemu-img info …/shard1.qcow2`).
