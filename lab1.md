@@ -56,7 +56,8 @@ ls -l /dev/kvm                  # устройство должно сущест
 **1.2.** Установка пакетов:
 
 ```bash
-sudo pacman -S --needed qemu-full libvirt virt-manager virt-viewer dnsmasq edk2-ovmf virtio-win
+pacman -S --needed qemu-desktop libvirt virt-manager virt-viewer dnsmasq edk2-ovmf 
+yay -S virtio-win
 ```
 
 *Примечания:* `virtio-win` ставит ISO с драйверами в `/usr/share/virtio/virtio-win.iso`; если pacman предложит заменить `iptables` на `iptables-nft` — соглашайтесь.
@@ -88,11 +89,11 @@ sudo cp ~/Downloads/SERVER_EVAL_x64FRE_en-us.iso /var/lib/libvirt/iso/
 Четыре диска: системный 35 ГБ, Config DB 5 ГБ, Shard 1 — 10 ГБ, Shard 2 — 10 ГБ:
 
 ```bash
-sudo mkdir -p /var/lib/libvirt/images/mongodb-lab1
-sudo qemu-img create -f qcow2 /var/lib/libvirt/images/mongodb-lab1/system.qcow2   35G
-sudo qemu-img create -f qcow2 /var/lib/libvirt/images/mongodb-lab1/cfgdata.qcow2  5G
-sudo qemu-img create -f qcow2 /var/lib/libvirt/images/mongodb-lab1/shard1.qcow2   10G
-sudo qemu-img create -f qcow2 /var/lib/libvirt/images/mongodb-lab1/shard2.qcow2   10G
+mkdir -p ~/VMs/hiud/
+sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-system.qcow2 35G
+sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-cfgdata.qcow2 5G
+sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-shard1.qcow2 10G
+sudo qemu-img create -f qcow2 ~/VMs/hiud/lab1-shard2.qcow2 10G
 ```
 
 QCOW2 — точный аналог «Store virtual disk as a single file» + thin provisioning: виртуальный размер 10G, на хосте файл занимает только реально записанные данные (`sudo qemu-img info …/shard1.qcow2`).
@@ -115,28 +116,24 @@ virt-install \
   --connect qemu:///system \
   --name MongoDB-Lab1-Node \
   --os-variant win2k22 \
-  --machine q35 \
-  --cpu host-passthrough \
-  --vcpus 2 \
-  --memory 4096 \
+  --machine q35 --cpu host-passthrough --vcpus 2 --memory 4096 \
   --boot uefi \
   --graphics spice --video qxl \
   --channel spicevmc,target_type=virtio,name=com.redhat.spice.0 \
   --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
-  --network network=default,model=e1000e \
-  --disk path=/var/lib/libvirt/images/mongodb-lab1/system.qcow2,format=qcow2,bus=sata \
-  --disk path=/var/lib/libvirt/images/mongodb-lab1/cfgdata.qcow2,format=qcow2,bus=sata \
-  --disk path=/var/lib/libvirt/images/mongodb-lab1/shard1.qcow2,format=qcow2,bus=sata \
-  --disk path=/var/lib/libvirt/images/mongodb-lab1/shard2.qcow2,format=qcow2,bus=sata \
-  --disk path=/var/lib/libvirt/iso/SERVER_EVAL_x64FRE_en-us.iso,device=cdrom \
-  --disk path=/usr/share/virtio/virtio-win.iso,device=cdrom \
+  --network network=default,model=virtio \
+  --disk path=~/VMs/hiud/lab1-system.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=~/VMs/hiud/lab1-cfgdata.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=~/VMs/hiud/lab1-shard1.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=~/VMs/hiud/lab1-shard2.qcow2,format=qcow2,bus=virtio,cache=none,io=io_uring,discard=unmap \
+  --disk path=~/Projects/hiud/SERVER_EVAL_x64FRE_ru-ru.iso,device=cdrom \
+  --disk path=/var/lib/libvirt/images/virtio-win.iso,device=cdrom \
   --noautoconsole
 ```
 
 *Примечания:*
-- если профиль `win2k22` не распознан — `--os-variant win2k19` (на новых virt-install флаг называется `--osinfo`);
-- для лучшей производительности можно задать `bus=virtio` у дисков и `model=virtio` у сети — тогда при установке Windows понадобится «Load driver» с диска virtio-win (драйвер `viostor`);
-- то же самое мышью: `virt-manager` → «Create a new virtual machine» → Manual install → Microsoft Windows / Server 2022 → 4096 МБ / 2 vCPU → «Select or create custom storage» → указать созданные qcow2 → добавить остальные диски и второй CD.
+- Если libvirt ругнётся на io=io_uring — замените на io=native (io_uring поддерживается libvirt ≥ 6.3, на CachyOS он точно есть).
+- На этапе установки Windows: выбор диска → «Загрузить драйвер» → обзор → CD virtio-win → viostor\2k22\amd64 → «Red Hat VirtIO BLK driver». После этого появятся все четыре диска. NIC тоже ставьте model=virtio (см. ниже).
 
 Открыть консоль ВМ:
 
