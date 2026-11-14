@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from pymongo import UpdateOne
+from pymongo.errors import AutoReconnect, BulkWriteError, ServerSelectionTimeoutError
 from pymongo.results import BulkWriteResult
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,19 @@ class MongoBulkPersister:
 
     async def flush_batch(self, batch: list[dict]) -> None:
         operations = [
-            UpdateOne({"_id": document["_id"]}, {"$setOnInsert": document}, upsert=True)
+            UpdateOne(
+                # Фильтр upsert на шардированной коллекции обязан содержать
+                # полный ключ шардирования — иначе mongos не может решить,
+                # на какой шард маршрутизировать потенциальную вставку, и
+                # возвращает ошибку 61 (could not extract exact shard key).
+                # Значения ключа дублируют $setOnInsert, поэтому поведение
+                # на не-шардированной коллекции не меняется.
+                {"_id": document["_id"],
+                 "category_id": document["category_id"],
+                 "modified_at": document["modified_at"]},
+                {"$setOnInsert": document},
+                upsert=True,
+            )
             for document in batch
         ]
         result = await self.write_with_retries(operations)
@@ -59,10 +72,19 @@ class MongoBulkPersister:
         for attempt in range(1, self.retry_attempts + 1):
             try:
                 return await self.collection.bulk_write(operations, ordered=False)
-            except Exception as write_error:
+            except BulkWriteError as bulk_error:
+                # Ошибки уровня документа (например, код 61 — upsert без ключа
+                # шардирования) детерминированы: повтор даст тот же результат,
+                # поэтому ретраи не выполняются.
+                logger.error("Отклонено сервером (ошибок: %d, коды %s), пакет из %d документов потерян",
+                             len(bulk_error.details.get("writeErrors", [])),
+                             sorted({we.get("code") for we in bulk_error.details.get("writeErrors", [])}),
+                             len(operations))
+                return None
+            except (AutoReconnect, ServerSelectionTimeoutError, TimeoutError) as transient_error:
                 delay = min(self.retry_base_delay * 2 ** (attempt - 1), 30.0)
-                logger.error("Ошибка пакетной записи (попытка %d/%d): %s; пауза %.1f с",
-                             attempt, self.retry_attempts, write_error, delay)
+                logger.error("Сбой записи (попытка %d/%d): %s; пауза %.1f с",
+                             attempt, self.retry_attempts, transient_error, delay)
                 if attempt == self.retry_attempts:
                     logger.error("Пакет из %d документов потерян после %d попыток",
                                  len(operations), self.retry_attempts)

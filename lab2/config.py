@@ -1,3 +1,4 @@
+import os
 import tomllib
 from pathlib import Path
 
@@ -43,7 +44,10 @@ class AppConfig(BaseModel):
 
 
 def load_config(config_path: Path | None = None) -> AppConfig:
-    path = config_path or DEFAULT_CONFIG_PATH
+    # Путь к конфигурации: аргумент > переменная окружения LAB2_CONFIG_PATH >
+    # config.toml рядом с кодом. Переменная позволяет запускать сервис с
+    # другим набором параметров (например, отладочным), не трогая рабочий файл.
+    path = config_path or Path(os.environ.get("LAB2_CONFIG_PATH", "") or DEFAULT_CONFIG_PATH)
     with open(path, "rb") as config_file:
         raw_config = tomllib.load(config_file)
     return AppConfig.model_validate(raw_config)

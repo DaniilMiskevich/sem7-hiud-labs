@@ -13,6 +13,14 @@ logger = logging.getLogger("main")
 
 
 def configure_logging(level: str) -> None:
+    # На Windows stdout по умолчанию в консольной кодировке (cp1251/cp866):
+    # названия продуктов с не-латинскими символами (CJK, эмодзи) в нее не
+    # кодируются, и logging падает с "--- Logging error ---". Форсируем UTF-8
+    # с заменой некодируемых символов вместо исключения; PowerShell перенаправляет
+    # корректно (при просмотре через Get-Content файл читается как есть).
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     logging.basicConfig(
         level=getattr(logging, level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
@@ -62,13 +70,19 @@ async def run_service() -> None:
 
 def install_signal_handlers(shutdown: asyncio.Event) -> None:
     for signal_name in ("SIGINT", "SIGTERM"):
-        try:
-            getattr(signal, signal_name)
-        except AttributeError:
+        if not hasattr(signal, signal_name):
             continue
-        asyncio.get_running_loop().add_signal_handler(
-            getattr(signal, signal_name), shutdown.set
-        )
+        sig = getattr(signal, signal_name)
+        try:
+            asyncio.get_running_loop().add_signal_handler(sig, shutdown.set)
+        except NotImplementedError:
+            # Windows (Proactor-цикл): цикловой API не реализован, ставим
+            # обработчик через signal.signal. Он выполняется вне контекста
+            # цикла, поэтому будим событие через call_soon_threadsafe.
+            # SIGINT ловится как Ctrl+C в консоли и стоп-сигнал от SCM/nssm;
+            # SIGTERM на Windows не доставляется — обработчик безвреден.
+            loop = asyncio.get_running_loop()
+            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(shutdown.set))
 
 
 if __name__ == "__main__":

@@ -1,21 +1,20 @@
 [source]
-url = "https://world.openfoodfacts.org/api/v2/search"
-user_agent = "Lab2Ingestion/1.0 (BSUIR lab work 2, variant 18)"
-poll_interval_seconds = 10.0
+url = "https://by.openfoodfacts.org/api/v2/search"
+user_agent = "HiUD/Lab2.0"
+poll_interval_seconds = 15.0
 pages_per_poll = 2
-request_timeout_seconds = 20.0
+request_timeout_seconds = 10.0
 retry_base_delay_seconds = 1.0
 retry_max_delay_seconds = 60.0
 
-# Параметры URL запроса переносятся в строку запроса как есть (значения - строки).
 [source.query]
 fields = "code,product_name,brands,categories,categories_tags,nutrition_grades,last_modified_t"
-page_size = "20"
+page_size = "32"
 sort_by = "last_modified_t"
 
 [mongodb]
 uri = "mongodb://localhost:27017"
-database = "products_db"
+database = "foodDB"
 collection = "product_stream"
 
 [batching]
