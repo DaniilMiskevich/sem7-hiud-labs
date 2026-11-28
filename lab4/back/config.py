@@ -1,0 +1,5 @@
+BOOTSTRAP_SERVERS = ["localhost:9092"]
+TOPIC_NAME = "metrics.stream"
+DEVICE_ID = "sensor_kraft_01"
+MESSAGE_INTERVAL_SECONDS = 0.1
+ANOMALY_PROBABILITY = 0.02
