@@ -75,7 +75,7 @@ mongos :27017  ──►  shard1 :27101 (E:)   и   shard2 :27102 (F:)
 
 ## 4. Модель данных (вариант 18)
 
-Коллекция: `products_db.product_stream`. Обязательные атрибуты варианта:
+Коллекция: `foodDB.product_stream`. Обязательные атрибуты варианта:
 
 | Поле BSON | Тип | Источник и нормализация |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ mongos :27017  ──►  shard1 :27101 (E:)   и   shard2 :27102 (F:)
 | `source.query.page_size` | `"20"` | размер страницы (как в задании) |
 | `source.query.sort_by` | `"last_modified_t"` | свежие изменения первыми |
 | `mongodb.uri` | `mongodb://localhost:27017` | адрес mongos |
-| `mongodb.database` / `collection` | `products_db` / `product_stream` | целевая шардированная коллекция |
+| `mongodb.database` / `collection` | `foodDB` / `product_stream` | целевая шардированная коллекция |
 | `batching.queue_max_size` | `5000` | емкость буфера (backpressure) |
 | `batching.batch_size` | `100` | документов в пакете `bulk_write` |
 | `batching.flush_interval_seconds` | `3` | максимальная задержка сброса недозаполненного батча |
@@ -211,7 +211,7 @@ cd C:\Labs\Lab2_Ingestion; .\venv\Scripts\Activate.ps1; python main.py
 ### 7.3 Проверка работоспособности (mongosh через mongos)
 
 ```javascript
-use products_db;
+use foodDB;
 db.product_stream.countDocuments();                       // растет со временем
 db.product_stream.findOne({}, { _id: 1, product_code: 1, category_id: 1,
   product_name: 1, brand: 1, nutrition_grade: 1, modified_at: 1,
